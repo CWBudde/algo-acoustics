@@ -4,9 +4,9 @@ import (
 	"math"
 	"testing"
 
+	gosofa "github.com/CWBudde/go-sofa"
 	"github.com/cwbudde/algo-acoustics/geometry"
 	"github.com/cwbudde/algo-acoustics/ir"
-	gosofa "github.com/cwbudde/go-sofa"
 )
 
 // itdFixture builds a file whose lateral measurements carry a real

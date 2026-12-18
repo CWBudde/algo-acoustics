@@ -13,9 +13,9 @@ import (
 	"math"
 	"strings"
 
+	gosofa "github.com/CWBudde/go-sofa"
 	"github.com/cwbudde/algo-acoustics/geometry"
 	"github.com/cwbudde/algo-acoustics/hrtf"
-	gosofa "github.com/cwbudde/go-sofa"
 )
 
 // Conventions whose positions are spherical by definition, used only when a
@@ -130,7 +130,10 @@ func sampleRateHz(file *gosofa.File) (int, error) {
 		return 0, errors.New("file has no Data.SamplingRate, so its sample rate is unknown")
 	}
 
-	rate := file.SamplingRateScalar()
+	// Read the first rate directly rather than through SamplingRateScalar,
+	// which since go-sofa v0.2.0 fails on varying rates itself: the loop
+	// below reports that case with the indices involved.
+	rate := file.SamplingRate[0]
 	if rate <= 0 {
 		return 0, fmt.Errorf("sample rate is %v, want a positive value", rate)
 	}
@@ -161,7 +164,8 @@ func earIndices(file *gosofa.File) (left, right int) {
 
 	first := file.ReceiverPositions[0]
 
-	switch file.ReceiverPositionType {
+	// go-sofa keeps the attribute's case since v0.2.0; compare lowercased.
+	switch strings.ToLower(file.ReceiverPositionType) {
 	case gosofa.CoordinateCartesian:
 		// +Y is left in the SOFA listener frame.
 		if first.Y < 0 {
@@ -227,7 +231,8 @@ func measurementDirections(file *gosofa.File) ([]geometry.Vec3, error) {
 // assumed spherical for conventions that mandate it, because reading spherical
 // data as cartesian misplaces every measurement without any visible failure.
 func positionsAreSpherical(file *gosofa.File) (bool, error) {
-	switch file.SourcePositionType {
+	// go-sofa keeps the attribute's case since v0.2.0; compare lowercased.
+	switch strings.ToLower(file.SourcePositionType) {
 	case gosofa.CoordinateSpherical:
 		return true, nil
 	case gosofa.CoordinateCartesian:
@@ -321,7 +326,7 @@ func cloneSamples(samples []float64) []float64 {
 // units as a triple such as "degree, degree, metre", so only the leading
 // angular unit matters.
 func isRadians(units string) bool {
-	return strings.HasPrefix(strings.TrimSpace(units), "radian")
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(units)), "radian")
 }
 
 func normalizeDegrees(degrees float64) float64 {
