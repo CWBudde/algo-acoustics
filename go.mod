@@ -3,7 +3,7 @@ module github.com/cwbudde/algo-acoustics
 go 1.25.0
 
 require (
-	github.com/CWBudde/go-sofa v0.3.0
+	github.com/CWBudde/go-sofa v0.3.1
 	github.com/cwbudde/algo-dsp v0.16.0
 	github.com/cwbudde/algo-fft v0.8.0
 	github.com/cwbudde/algo-pde v0.3.0

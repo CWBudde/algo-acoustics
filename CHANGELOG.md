@@ -79,14 +79,14 @@ produce identical output before and after.
 
 - Sibling dependencies are at their latest tags: `algo-dsp` v0.7.1 → v0.16.0,
   `wav` v0.1.0 → v0.1.4, `go-hdf5` v0.15.0 → v0.18.1 (indirect), and `go-sofa`
-  v0.1.0 → v0.3.0. No third-party module moved. Only `dsp/conv` and
+  v0.1.0 → v0.3.1. No third-party module moved. Only `dsp/conv` and
   `dsp/window` are used from `algo-dsp`, and neither changed for this module's
   call sites; `just test-regression` and `just test-integration` pass
   unchanged.
 - `go-sofa` changed its module path to `github.com/CWBudde/go-sofa` in v0.2.0,
   so `hrtf/sofa` imports it under that path. A consumer that also imports
   go-sofa directly must use the same path, or it links two copies.
-- `hrtf/sofa.Load` reads files through go-sofa v0.3.0, whose `Open` is
+- `hrtf/sofa.Load` reads files through go-sofa v0.3.1, whose `Open` is
   stricter: it rejects an empty or unknown `DataType` and variables whose shape
   AES69 does not allow, where v0.1.0 misread them. `Load` keeps its own
   behaviour otherwise: it still compares the `Type` and `Units` attributes
