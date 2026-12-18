@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	gosofa "github.com/CWBudde/go-sofa"
 	"github.com/cwbudde/algo-acoustics/geometry"
-	gosofa "github.com/cwbudde/go-sofa"
 )
 
 // recognizedRejections are the reasons Load is allowed to turn a file away.

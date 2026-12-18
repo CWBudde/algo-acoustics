@@ -6,8 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	gosofa "github.com/CWBudde/go-sofa"
 	"github.com/cwbudde/algo-acoustics/geometry"
-	gosofa "github.com/cwbudde/go-sofa"
+	"github.com/cwbudde/algo-acoustics/hrtf"
 )
 
 const testSampleRate = 48000
@@ -117,12 +118,15 @@ func (f fixture) build() *gosofa.File {
 		SamplingRate:           []float64{f.sampleRate},
 		Delay:                  f.delay,
 		ListenerPositions:      []gosofa.Vector3{{}},
+		ListenerPositionType:   gosofa.CoordinateCartesian,
 		ReceiverPositions:      f.receiverPos,
 		ReceiverPositionType:   f.receiverType,
 		SourcePositions:        f.positions,
 		SourcePositionType:     f.positionType,
 		SourcePositionUnits:    f.units,
 		EmitterPositions:       []gosofa.Vector3{{}},
+		// go-sofa's Save requires a Type on every position since v0.2.0.
+		EmitterPositionType: gosofa.CoordinateCartesian,
 	}
 }
 
@@ -145,9 +149,13 @@ func TestLoadReadsCardinalDirections(t *testing.T) {
 	tests := []struct {
 		name    string
 		fixture fixture
+		// inMemory converts the File directly instead of saving and opening
+		// it: go-sofa's Save rejects radian units since v0.2.0, while Open
+		// still reads files that use them.
+		inMemory bool
 	}{
-		{"spherical degrees", sphericalFixture()},
-		{"cartesian", cartesianFixture()},
+		{"spherical degrees", sphericalFixture(), false},
+		{"cartesian", cartesianFixture(), false},
 		{"spherical radians", func() fixture {
 			f := sphericalFixture()
 			//nolint:dupword // The SOFA units triple repeats the angular unit.
@@ -163,12 +171,21 @@ func TestLoadReadsCardinalDirections(t *testing.T) {
 			}
 
 			return f
-		}()},
+		}(), true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dataset, err := Load(tt.fixture.save(t))
+			var (
+				dataset *hrtf.NearestNeighborDataset
+				err     error
+			)
+			if tt.inMemory {
+				dataset, err = datasetFromFile(tt.fixture.build())
+			} else {
+				dataset, err = Load(tt.fixture.save(t))
+			}
+
 			if err != nil {
 				t.Fatalf("Load() error = %v", err)
 			}
@@ -285,9 +302,11 @@ func TestLoadReadsAmbiguousDelayAsPerReceiver(t *testing.T) {
 		{{1, 0, 0, 0}, {1, 0, 0, 0}},
 	}
 
-	dataset, err := Load(f.save(t))
+	// Converted in memory: go-sofa's Save writes Data.Delay 2-D since v0.2.0,
+	// so a saved file no longer carries the ambiguous length-2 layout.
+	dataset, err := datasetFromFile(f.build())
 	if err != nil {
-		t.Fatalf("Load() error = %v", err)
+		t.Fatalf("datasetFromFile() error = %v", err)
 	}
 
 	// Per receiver: both measurements delay the right ear by 8 samples. Read
