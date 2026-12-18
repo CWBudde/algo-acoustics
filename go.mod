@@ -3,12 +3,12 @@ module github.com/cwbudde/algo-acoustics
 go 1.25.0
 
 require (
-	github.com/cwbudde/algo-dsp v0.7.1
+	github.com/cwbudde/algo-dsp v0.16.0
 	github.com/cwbudde/algo-fft v0.8.0
 	github.com/cwbudde/algo-pde v0.3.0
 	github.com/cwbudde/gll-tools v0.1.1
 	github.com/cwbudde/go-sofa v0.1.0
-	github.com/cwbudde/wav v0.1.0
+	github.com/cwbudde/wav v0.1.4
 	github.com/go-audio/audio v1.0.0
 	github.com/golangci/golangci-lint v1.64.8
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.1
