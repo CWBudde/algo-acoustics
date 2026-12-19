@@ -93,6 +93,15 @@ produce identical output before and after.
   case-insensitively (go-sofa no longer lowercases them) and still reports
   varying sampling rates with its own message.
 
+### Fixed
+
+- `scripts/release-guard.sh` runs under bash 3.2, the `/bin/bash` of macOS,
+  again. The tag message held a command substitution with a comment and quotes
+  inside a quoted string, which bash 3.2 cannot parse, so every subcommand
+  failed with a syntax error there. The release notes are now read from
+  `CHANGELOG.md` before `git tag` runs, and the heading match is
+  case-insensitive like the one of the gate.
+
 ## [v0.1.0]
 
 First tagged release. Everything below was already on `main`; this entry records
