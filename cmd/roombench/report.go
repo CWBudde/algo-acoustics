@@ -42,11 +42,26 @@ const reportRayCount = 4096
 // decay quickly and remain clear, while the larger rooms carry a stronger late
 // field. The former early-only report could not exercise those late-field
 // properties, so its clarity limits are not meaningful hybrid baselines.
+//
+// The envelopes were moved when raytrace.AlphaAirISO9613_1 was corrected. It
+// had made the air absorb 55 dB/s to 68 dB/s in the six bands of these rooms,
+// where the standard gives 0.15 dB/s to 10 dB/s, so every late field was too
+// short and too quiet. The report gave, before and after:
+//
+//	room      T60 (s)          EDT (s)          C80 (dB)
+//	tiny      0.146 -> 0.180   0.061 -> 0.061   50.7 ->  45.3
+//	control   0.355 -> 0.561   0.155 -> 0.138   17.8 ->  11.2
+//	lecture   0.712 -> 2.274   0.968 -> 1.988   -8.9 -> -12.5
+//	PA        0.564 -> 1.620   0.903 -> 1.309   -5.8 ->  -8.2
+//
+// The T60 is fitted from 0 dB to -60 dB. The 125 Hz band of the lecture room
+// needs about 2.5 s for 60 dB, which is the length of the report, so the T60
+// of that room depends on the length.
 var defaultCorpusCases = []corpusCase{
-	{name: "tiny room", fixture: "tiny_room.json", t60Range: [2]float64{0.12, 0.18}, edtRange: [2]float64{0.05, 0.08}, c80Range: [2]float64{47, 55}},
-	{name: "control room", fixture: "control_room.json", t60Range: [2]float64{0.30, 0.42}, edtRange: [2]float64{0.13, 0.20}, c80Range: [2]float64{14, 22}},
-	{name: "lecture room", fixture: "lecture_room.json", t60Range: [2]float64{0.62, 0.82}, edtRange: [2]float64{0.75, 1.20}, c80Range: [2]float64{-13, -5}},
-	{name: "pa room", fixture: "pa_room.json", t60Range: [2]float64{0.48, 0.68}, edtRange: [2]float64{0.75, 1.12}, c80Range: [2]float64{-10, -2}},
+	{name: "tiny room", fixture: "tiny_room.json", t60Range: [2]float64{0.15, 0.22}, edtRange: [2]float64{0.05, 0.08}, c80Range: [2]float64{41, 49}},
+	{name: "control room", fixture: "control_room.json", t60Range: [2]float64{0.47, 0.66}, edtRange: [2]float64{0.11, 0.17}, c80Range: [2]float64{7, 15}},
+	{name: "lecture room", fixture: "lecture_room.json", t60Range: [2]float64{1.90, 2.65}, edtRange: [2]float64{1.60, 2.40}, c80Range: [2]float64{-16.5, -8.5}},
+	{name: "pa room", fixture: "pa_room.json", t60Range: [2]float64{1.35, 1.90}, edtRange: [2]float64{1.05, 1.57}, c80Range: [2]float64{-10, -2}},
 }
 
 func newReportCommand() *cobra.Command {
