@@ -7,6 +7,33 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `raytrace.AlphaAirISO9613_1` returns the attenuation coefficient of ISO
+  9613-1:1993. It deviated from the standard in two places. The molar
+  concentration of water vapour was computed from the relative humidity as a
+  fraction, where Annex B takes a percentage. And each relaxation term of
+  equation (5) was multiplied by its relaxation frequency. At 20 °C and 50 %
+  relative humidity the function returned 103 dB/km at 63 Hz, 196 dB/km at
+  1 kHz and 207 dB/km at 8 kHz, where the standard gives 0.12 dB/km, 4.7 dB/km
+  and 105 dB/km: 840, 42 and 2 times too much. It now matches Table 1 of the
+  standard and Table 2 of ISO 9613-2:1996 to the rounding of the tables. The
+  signature and the units are unchanged.
+
+  Every ray-traced late field changes with it, because the tracer applies the
+  coefficient along each ray. The error added 35 dB to 66 dB of decay per
+  second, depending on the band. A shoebox of 6 m by 4.5 m by 2.8 m with an
+  absorption of 0.05 on scattering walls decayed with a `T60` of 0.6 s to
+  0.95 s; it now decays with 2.1 s at 63 Hz and 0.93 s at 8 kHz, within 1 % of
+  Eyring's formula with the air term. Rendered tails are longer and louder, so
+  decay times rise and clarity falls: in `roombench report` the lecture room
+  went from a `T60` of 0.71 s to 2.27 s and the control room from a `C80` of
+  17.8 dB to 11.2 dB. The envelopes of `roombench report` and of
+  `TestCorpusMetricsStayInExpectedRanges`, and the interop golden
+  `testdata/interop/external_gui_mesh_reference.wav.b64`, follow the corrected
+  coefficient. The image-source path does not use the coefficient and is
+  unchanged.
+
 ## [v0.2.0]
 
 First tagged release. The breaking changes below are relative to the untagged
