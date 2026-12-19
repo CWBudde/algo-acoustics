@@ -1,45 +1,64 @@
 name: Pages Smoke Test
 
+# Runs against the deployed demo after every deployment. It also runs on a pull
+# request that changes the test itself, against the demo that is deployed at
+# that moment, so a broken test is found before the merge and not after it.
 on:
   workflow_run:
     workflows:
       - Deploy to GitHub Pages
     types:
       - completed
+  pull_request:
+    paths:
+      - .github/workflows/pages-smoke.yml
+      - scripts/pages-smoke.mjs
+  workflow_dispatch:
 
 permissions:
   contents: read
   pages: read
 
 concurrency:
-  group: pages-smoke
+  group: pages-smoke-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
-  smoke:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+  resolve:
+    name: Resolve Pages URL
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.pages.outputs.url }}
+    steps:
+      - name: Resolve Pages URL
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "url=$(gh api repos/${{ github.repository }}/pages --jq .html_url)" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: resolve
+    runs-on: ubuntu-latest
+    # The Playwright image holds Chromium and the system libraries it needs, so
+    # this job does not depend on the Ubuntu release behind `ubuntu-latest`.
+    # Installing the browser on the runner broke when that label moved to a
+    # release the pinned Playwright did not know. The image and the npm package
+    # must have the same version; the matrix is the one place that names it.
+    strategy:
+      matrix:
+        playwright: ["1.66.1"]
+    container:
+      image: mcr.microsoft.com/playwright:v${{ matrix.playwright }}-noble
+      options: --user 1001
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
       - name: Install Playwright
-        run: npm install --no-save --no-package-lock playwright@1.55.0
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Resolve Pages URL
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "PAGE_URL=$(gh api repos/${{ github.repository }}/pages --jq .html_url)" >> "$GITHUB_ENV"
+        run: npm install --no-save --no-package-lock playwright@${{ matrix.playwright }}
 
       - name: Smoke test deployed demo
-        run: node scripts/pages-smoke.mjs "$PAGE_URL"
+        run: node scripts/pages-smoke.mjs "${{ needs.resolve.outputs.url }}"
