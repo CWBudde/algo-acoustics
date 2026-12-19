@@ -348,10 +348,16 @@ cmd_gate() {
 # and embedded as this tag's release notes. Case-insensitive like the gate's
 # `grep -qiE`, so a "## [V0.8.0]" heading the gate accepts also yields notes
 # (tolower, since BSD awk has no IGNORECASE).
+#
+# The section ends at the next heading of the same or a higher level, not at
+# any heading: a "### Changed" below "## [v0.8.0]" belongs to the section, and
+# stopping there would leave the notes empty.
 changelog_section() {
 	awk -v v="$(printf '%s' "${1#v}" | sed 's/[.]/[.]/g')" '
-      tolower($0) ~ "^##+ *\\[?v?" tolower(v) "\\]?([^0-9.-].*)?$" {f=1; next}
-      f && /^##+ /{exit}
+      !f && tolower($0) ~ "^##+ *\\[?v?" tolower(v) "\\]?([^0-9.-].*)?$" {
+        match($0, /^#+/); level = RLENGTH; f = 1; next
+      }
+      f && match($0, /^##+ /) && RLENGTH - 1 <= level {exit}
       f {print}
     ' CHANGELOG.md | head -40
 }

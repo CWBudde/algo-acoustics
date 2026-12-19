@@ -101,6 +101,10 @@ produce identical output before and after.
   failed with a syntax error there. The release notes are now read from
   `CHANGELOG.md` before `git tag` runs, and the heading match is
   case-insensitive like the one of the gate.
+- The tag message of `just tag-release` holds the release notes. The notes
+  ended at the first heading after the version heading, which is the `###`
+  subsection directly below it, so they were always empty. They now end at the
+  next heading of the same or a higher level.
 
 ## [v0.1.0]
 
