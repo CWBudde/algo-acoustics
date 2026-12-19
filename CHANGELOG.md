@@ -9,6 +9,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [v0.2.0]
 
+First tagged release. The breaking changes below are relative to the untagged
+state of `main` that the v0.1.0 section describes. They matter to a consumer
+that pinned a pseudo-version of this module.
+
 ### Changed — breaking
 
 The root package `algoacoustics` held three unrelated jobs and 85 exported
@@ -106,10 +110,11 @@ produce identical output before and after.
   subsection directly below it, so they were always empty. They now end at the
   next heading of the same or a higher level.
 
-## [v0.1.0]
+## [v0.1.0] — never tagged
 
-First tagged release. Everything below was already on `main`; this entry records
-what that amounts to for a consumer. algo-acoustics computes room impulse
+This version was prepared but never tagged; the first tag of this module is
+v0.2.0. Everything below was on `main` on 2026-09-18, and this entry records
+what that amounted to for a consumer. algo-acoustics computes room impulse
 responses in pure Go: from a `scene.Scene` — shoebox or triangle-mesh geometry,
 band-dependent materials, sources, receivers — it runs an image-source solver for
 the early specular field, a Monte Carlo ray tracer for the diffuse late field,
