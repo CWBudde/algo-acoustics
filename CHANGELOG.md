@@ -77,7 +77,7 @@ produce identical output before and after.
 
 ### Changed
 
-- Sibling dependencies are at their latest tags: `algo-dsp` v0.7.1 → v0.16.0,
+- Sibling dependencies are at their latest tags: `algo-dsp` v0.7.1 → v0.17.0,
   `wav` v0.1.0 → v0.1.4, `go-hdf5` v0.15.0 → v0.18.1 (indirect), and `go-sofa`
   v0.1.0 → v0.3.1. No third-party module moved. Only `dsp/conv` and
   `dsp/window` are used from `algo-dsp`, and neither changed for this module's
@@ -92,6 +92,19 @@ produce identical output before and after.
   behaviour otherwise: it still compares the `Type` and `Units` attributes
   case-insensitively (go-sofa no longer lowercases them) and still reports
   varying sampling rates with its own message.
+
+### Fixed
+
+- `scripts/release-guard.sh` runs under bash 3.2, the `/bin/bash` of macOS,
+  again. The tag message held a command substitution with a comment and quotes
+  inside a quoted string, which bash 3.2 cannot parse, so every subcommand
+  failed with a syntax error there. The release notes are now read from
+  `CHANGELOG.md` before `git tag` runs, and the heading match is
+  case-insensitive like the one of the gate.
+- The tag message of `just tag-release` holds the release notes. The notes
+  ended at the first heading after the version heading, which is the `###`
+  subsection directly below it, so they were always empty. They now end at the
+  next heading of the same or a higher level.
 
 ## [v0.1.0]
 
