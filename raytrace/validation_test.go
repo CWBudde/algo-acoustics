@@ -26,8 +26,15 @@ type measuredMetrics struct {
 func TestRayTracerScatteringChangesLateDecay(t *testing.T) {
 	t.Parallel()
 
-	specular := validationRoomScene(0)
-	diffuse := validationRoomScene(1)
+	// The walls absorb 0.3 here, not the 0.05 this test used before: the 40
+	// bounces of this test then take 62 dB out of a ray, so the bounce limit
+	// does not cut the part of the decay that T30 is read from. At 0.05 they
+	// take 9 dB, and the room needs 4 s to 10 s for 60 dB where the test
+	// traces 6 s.
+	const absorption = 0.3
+
+	specular := validationRoomSceneWithAbsorption(0, absorption)
+	diffuse := validationRoomSceneWithAbsorption(1, absorption)
 
 	config := LaunchConfig{
 		NumRays:        100000,
@@ -39,8 +46,18 @@ func TestRayTracerScatteringChangesLateDecay(t *testing.T) {
 	specMetrics := traceSceneMetrics(t, specular, config, 4.0)
 	diffMetrics := traceSceneMetrics(t, diffuse, config, 4.0)
 
-	if diffMetrics.edt <= specMetrics.edt {
-		t.Fatalf("EDT with scattering = %v, want greater than specular EDT %v", diffMetrics.edt, specMetrics.edt)
+	// Mirror walls keep the rays that travel along the room and seldom meet a
+	// wall, so the room decays more slowly than with scattering walls, which
+	// bring it close to Eyring's 1.42 s (see TestRayTracerDecayOfMirrorWalls).
+	// The tracer gave a T30 of 2.43 s against 1.49 s.
+	//
+	// This test used to assert that the EDT is longer with scattering. That
+	// held at an absorption of 0.05 while AlphaAirISO9613_1 was far too large
+	// (0.65 s against 1.03 s). With the corrected coefficient it holds at
+	// neither absorption: the EDT is 1.79 s with mirror walls and 1.47 s with
+	// scattering ones.
+	if diffMetrics.t30 >= specMetrics.t30 {
+		t.Fatalf("T30 with scattering = %v, want less than the T30 with mirror walls %v", diffMetrics.t30, specMetrics.t30)
 	}
 
 	specTail := tailEnergyAfter(specular, config, 4.0, 0.08)
@@ -54,7 +71,21 @@ func TestRayTracerScatteringChangesLateDecay(t *testing.T) {
 func TestRayTracerT30ConvergesWithMoreRays(t *testing.T) {
 	t.Parallel()
 
-	sc := validationRoomScene(0)
+	// The walls absorb 0.3 and the receiver has a radius of 4 m, where this
+	// test used 0.05 and 1 m. Both changes follow from the corrected
+	// AlphaAirISO9613_1. At 0.05 the room now needs 4 s to 10 s for 60 dB,
+	// so the 40 bounces and the 6 s of this test cut the decay and the "T30"
+	// was that of the cut (5.8 s). At 0.3 the decay fits, but a receiver of
+	// 1 m in 12 000 m³ catches too few of 1000 rays in the range T30 is read
+	// from: the error against 100 000 rays was 21.8 % at 1000 rays and
+	// 11.2 % at 10 000. With 4 m it is 3.5 % and 1.1 % (T30 2.519 s, 2.460 s
+	// and 2.433 s).
+	const (
+		absorption     = 0.3
+		receiverRadius = 4.0
+	)
+
+	sc := validationRoomSceneWithAbsorption(0, absorption)
 	counts := []int{1000, 10000, 100000}
 	values := make([]float64, len(counts))
 
@@ -64,7 +95,7 @@ func TestRayTracerT30ConvergesWithMoreRays(t *testing.T) {
 			MaxBounces:     40,
 			MaxTimeSeconds: 6,
 			SpeedOfSound:   acoustics.SpeedOfSound,
-		}, 1.0).t30
+		}, receiverRadius).t30
 	}
 
 	baseline := values[len(values)-1]
@@ -72,14 +103,16 @@ func TestRayTracerT30ConvergesWithMoreRays(t *testing.T) {
 		t.Fatalf("baseline T30 = %v, want positive finite", baseline)
 	}
 
-	// Monte Carlo sampling error decreases as O(1/sqrt(N)). Permit 3% at
+	// Monte Carlo sampling error decreases as O(1/sqrt(N)). Permit 6 % at
 	// the coarsest 1k-ray estimate, tighten that bound with ray count, and
-	// independently require the observed error to decrease.
+	// independently require the observed error to decrease. The 6 % is a
+	// regression bound, about 1.7 times the measured error; it was 3 % for
+	// the scenario this test had before.
 	previousRelative := math.Inf(1)
 
 	for i, got := range values[:len(values)-1] {
 		relative := math.Abs(got-baseline) / baseline
-		tolerance := 0.03 * math.Sqrt(float64(counts[0])/float64(counts[i]))
+		tolerance := 0.06 * math.Sqrt(float64(counts[0])/float64(counts[i]))
 
 		if relative > tolerance {
 			t.Fatalf("T30 at %d rays = %v, baseline = %v, rel diff = %.3f > %.3f", counts[i], got, baseline, relative, tolerance)
@@ -93,6 +126,19 @@ func TestRayTracerT30ConvergesWithMoreRays(t *testing.T) {
 	}
 }
 
+// TestCorpusMetricsStayInExpectedRanges holds regression envelopes around the
+// values the tracer gives for the corpus rooms, not measured or third-party
+// data. The windows are about 20 % around the T30, 3 dB around the C80 and
+// 0.05 around the D50 that follow from the corrected AlphaAirISO9613_1:
+//
+//	room      T30 (s)         C80 (dB)        D50
+//	control   0.32 -> 0.49    16.4 -> 11.1    0.91 -> 0.82
+//	lecture   0.64 -> 1.39     5.8 -> -0.7    0.57 -> 0.29
+//	PA        0.51 -> 1.09     9.7 ->  3.8    0.78 -> 0.56
+//
+// The 40 bounces of this test end the rays of the lecture and the PA room
+// before their decay is over: without a bounce limit their T30 is 2.23 s and
+// 1.25 s (control room: 0.51 s). The envelopes hold the limited values.
 func TestCorpusMetricsStayInExpectedRanges(t *testing.T) {
 	t.Parallel()
 
@@ -103,9 +149,9 @@ func TestCorpusMetricsStayInExpectedRanges(t *testing.T) {
 		c80     metricWindow
 		d50     metricWindow
 	}{
-		{name: "control room", fixture: "control_room.json", t30: metricWindow{0.20, 0.36}, c80: metricWindow{14, 22}, d50: metricWindow{0.90, 0.97}},
-		{name: "lecture room", fixture: "lecture_room.json", t30: metricWindow{0.45, 0.68}, c80: metricWindow{5.5, 10}, d50: metricWindow{0.55, 0.72}},
-		{name: "pa room", fixture: "pa_room.json", t30: metricWindow{0.36, 0.53}, c80: metricWindow{9, 14}, d50: metricWindow{0.78, 0.88}},
+		{name: "control room", fixture: "control_room.json", t30: metricWindow{0.39, 0.59}, c80: metricWindow{8, 14}, d50: metricWindow{0.76, 0.87}},
+		{name: "lecture room", fixture: "lecture_room.json", t30: metricWindow{1.11, 1.66}, c80: metricWindow{-3.5, 2.5}, d50: metricWindow{0.23, 0.35}},
+		{name: "pa room", fixture: "pa_room.json", t30: metricWindow{0.87, 1.31}, c80: metricWindow{1, 7}, d50: metricWindow{0.50, 0.61}},
 	}
 
 	for _, tt := range tests {
@@ -133,8 +179,8 @@ func TestCorpusMetricsStayInExpectedRanges(t *testing.T) {
 	}
 }
 
-func validationRoomScene(scattering float64) *scene.Scene {
-	material := scene.Material{Name: "m", AbsorptionByBand: []float64{0.05, 0.05, 0.05, 0.05, 0.05, 0.05}}
+func validationRoomSceneWithAbsorption(scattering, absorption float64) *scene.Scene {
+	material := scene.Material{Name: "m", AbsorptionByBand: []float64{absorption, absorption, absorption, absorption, absorption, absorption}}
 	for i := range material.Scattering {
 		material.Scattering[i] = scattering
 	}

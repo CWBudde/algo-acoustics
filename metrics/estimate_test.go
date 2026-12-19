@@ -328,10 +328,11 @@ func TestEstimateD50(t *testing.T) {
 // correctness and the consistency between the statistical estimate and the
 // IR-based extraction.
 //
-// A direct comparison against the Monte Carlo ray tracer is not attempted here
-// because the ray tracer's ISO 9613-1 air absorption (not included in the
-// Sabine/Eyring formulas) introduces a systematic T60 shortening that dominates
-// the 15 % tolerance budget for typical shoebox rooms.
+// The Monte Carlo ray tracer is compared with Eyring's formula in the raytrace
+// package (TestRayTracerDecayMatchesEyringWithAir), which adds the air term
+// that EyringRT60 leaves out. An earlier version of this comment blamed the
+// ISO 9613-1 air absorption for a T60 far below Eyring's; that was an error
+// in AlphaAirISO9613_1, not a property of air.
 func TestStatisticalEstimatesMatchDecayCurve(t *testing.T) {
 	t.Parallel()
 

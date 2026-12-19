@@ -48,7 +48,7 @@ base64 -w 76 /tmp/external_gui_mesh_reference.wav \
 ```
 
 The WAV currently decodes to SHA-256
-`0fb728fd7debdc72b831f768a2460476988455b6657486aab79f3c1a81f48ac1`.
+`89dec74e76f25cb6d38303f1fc5504c579c7873d7f216cdc87bc416accaf0fe6`.
 Before committing a refreshed baseline, render twice and verify that the WAVs
 are byte-identical, then run the interop test. Do not refresh the golden merely
 to hide unexplained renderer drift: review the intended algorithm change and
