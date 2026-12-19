@@ -77,7 +77,7 @@ produce identical output before and after.
 
 ### Changed
 
-- Sibling dependencies are at their latest tags: `algo-dsp` v0.7.1 → v0.16.0,
+- Sibling dependencies are at their latest tags: `algo-dsp` v0.7.1 → v0.17.0,
   `wav` v0.1.0 → v0.1.4, `go-hdf5` v0.15.0 → v0.18.1 (indirect), and `go-sofa`
   v0.1.0 → v0.3.1. No third-party module moved. Only `dsp/conv` and
   `dsp/window` are used from `algo-dsp`, and neither changed for this module's
