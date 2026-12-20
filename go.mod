@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/CWBudde/go-sofa v0.3.1
-	github.com/cwbudde/algo-dsp v0.17.0
+	github.com/cwbudde/algo-dsp v0.18.0
 	github.com/cwbudde/algo-fft v0.8.0
 	github.com/cwbudde/algo-pde v0.3.0
 	github.com/cwbudde/gll-tools v0.1.1
